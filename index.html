@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="it" data-t="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scintilla">
+<link rel="manifest" href="manifest.json">
+<title>Scintilla</title>
+<style>
+:root{--bg:#0f1117;--s:#171a22;--s2:#20242f;--tx:#eceef3;--mu:#8e96a8;--ac:#a5b8ff;--on:#0f1117;--ln:#272c38}
+[data-t=light]{--bg:#f2f4f8;--s:#fff;--s2:#e8ebf2;--tx:#14171f;--mu:#667085;--ac:#3d4fd6;--on:#fff;--ln:#dde1ea}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 -apple-system,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 12px 6px 18px;background:var(--bg)}
+.logo{font:700 21px ui-serif,Georgia,serif}.logo span{color:var(--ac);margin-left:4px;font-weight:500}
+main{max-width:640px;margin:auto;padding:6px 18px calc(100px + env(safe-area-inset-bottom))}
+h1{font:600 30px/1.15 ui-serif,Georgia,serif;margin:8px 0 10px}
+h2{font:600 22px/1.25 ui-serif,Georgia,serif;margin:6px 0}
+h3{font-size:15px;margin:22px 0 6px;color:var(--mu);font-weight:600}
+p{margin:6px 0}.mu{color:var(--mu);font-size:14px}.err{color:#ff7b7b}
+svg{width:22px;height:22px;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.ib{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;color:var(--mu)}
+.ib.on{color:var(--ac)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:14px;background:var(--s2);font-weight:600;transition:transform .12s}
+.btn:active,.ib:active{transform:scale(.93)}
+.btn.p{background:var(--ac);color:var(--on)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.box{background:var(--s);border:1px solid var(--ln);border-radius:18px;padding:16px;margin:12px 0}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.fl{display:flex;align-items:center;gap:4px;color:var(--ac);font-weight:600}.fl svg{width:18px;height:18px}
+.bar{height:8px;border-radius:8px;background:var(--s2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:8px;transition:width .5s}
+.chip{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--s2);color:var(--ac);font-size:13px;font-weight:600}
+#feed{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px -18px;scrollbar-width:none}
+#feed::-webkit-scrollbar{display:none}
+.cw{flex:0 0 100%;scroll-snap-align:center;padding:0 18px}
+.card{background:var(--s);border:1px solid var(--ln);border-radius:28px;padding:22px;min-height:min(64vh,560px);display:flex;flex-direction:column}
+.card h2{font-size:27px;margin:14px 0 8px}
+.card p{font-size:17px;line-height:1.6}
+.tk{background:var(--s2);border-left:3px solid var(--ac);border-radius:6px 14px 14px 6px;padding:12px 14px;margin:12px 0}
+.tk b{display:block;color:var(--ac);font-size:14px;margin-bottom:2px}
+.nt{border-left:3px solid var(--mu);padding:2px 12px;color:var(--mu);font-style:italic;margin:8px 0}
+.src{margin:6px 0 14px}.src a{color:var(--mu)}
+.acts{display:flex;gap:10px;margin-top:auto}.acts .btn{flex:1}
+.acts2{display:flex;justify-content:space-between;margin-top:8px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:13px 2px;border-bottom:1px solid var(--ln)}
+.li span{display:flex;flex-direction:column}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--s);border:1px solid var(--ln);border-radius:16px;padding:12px}
+.stat b{display:block;font:600 26px ui-serif,Georgia,serif}
+.hm{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
+.hm i{aspect-ratio:1;border-radius:3px;background:var(--s2)}
+.hm .h1{background:color-mix(in srgb,var(--ac) 30%,var(--s2))}
+.hm .h2{background:color-mix(in srgb,var(--ac) 60%,var(--s2))}
+.hm .h3{background:var(--ac)}
+.wk{display:flex;gap:10px;height:96px;margin-top:10px}
+.wk div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.wk i{width:100%;background:var(--ac);border-radius:6px 6px 0 0;min-height:3px}
+.big{font:600 44px ui-serif,Georgia,serif}
+input,textarea,select{width:100%;font:inherit;color:inherit;background:var(--s);border:1px solid var(--ln);border-radius:14px;padding:12px;margin:6px 0}
+textarea{resize:vertical}
+label{font-size:14px;color:var(--mu)}
+#flt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:var(--s);border-top:1px solid var(--ln)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mu);padding:4px 0}
+nav .on{color:var(--ac);font-weight:600}
+#sh{position:fixed;inset:0;z-index:20;display:none}#sh.on{display:block}
+.bd{position:absolute;inset:0;background:#0009}
+.pn{position:absolute;left:0;right:0;bottom:0;max-height:90vh;overflow:auto;background:var(--bg);border-radius:26px 26px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));animation:up .25s}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:99px;opacity:0;transition:.25s;z-index:30;pointer-events:none;font-size:14px;font-weight:600}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+button.chip{padding:9px 16px;font-size:15px}
+.fg{margin:0 0 12px}.fg img{width:100%;max-height:210px;object-fit:cover;border-radius:16px;display:block;background:var(--s2)}.cr{font-size:11px;color:var(--mu);margin-top:4px}.cr a{color:var(--mu)}
+.chip.sel{background:var(--ac);color:var(--on)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header id="hd"></header>
+<main id="v"></main>
+<nav id="nav"></nav>
+<div id="sh"><div class="bd" data-a="x"></div><div class="pn" id="pn"></div></div>
+<div id="toast"></div>
+<script src="contenuti.js"></script>
+<script>
+const $=s=>document.querySelector(s),e=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const P={home:"M3 11l9-8 9 8v10H3zM9 21v-6h6v6",cmp:"M12 22a10 10 0 100-20 10 10 0 000 20zM16 8l-2 6-6 2 2-6z",bm:"M6 3h12v18l-6-4-6 4z",sr:"M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3",ch:"M4 20V10M10 20V4M16 20v-7M22 20H2",gr:"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",check:"M5 12l5 5L20 7",note:"M4 4h16v12H8l-4 4z",snd:"M11 5L6 9H3v6h3l5 4zM16 8a5 5 0 010 8",shr:"M12 3v12M7 8l5-5 5 5M5 14v6h14v-6",pl:"M12 5v14M5 12h14",cp:"M9 9h11v11H9zM5 15V5h10",tr:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",ed:"M4 20h4L19 9l-4-4L4 16z",dn:"M12 3v12M7 10l5 5 5-5M5 21h14",up:"M12 15V3M7 8l5-5 5 5M5 21h14",fl:"M12 3s5 4 5 9a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z",mn:"M21 13A9 9 0 1111 3a7 7 0 0010 10z",nx:"M5 12h14M13 6l6 6-6 6"};
+const I=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const day=(d=new Date)=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const dadd=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return day(d)};
+let S={v:1,cards:[],folders:[["f1","Best Ideas"],["f2","Management"],["f3","To Apply"],["f4","Personal Growth"],["f5","Quotes"]].map(([id,name])=>({id,name})),prefs:{interests:"",lang:"italiano",goal:3,theme:"dark"}};
+const LIB=window.LIB||{themes:[],courses:[]};
+let busy="",prop=[],aqv="",list=[],playing=null,tab="home",shown="",idx=0,openF=null,cur=null,pend=[],pre="",bk2=null;
+
+/* ---------- Database (IndexedDB) ---------- */
+const db=new Promise(r=>{try{const o=indexedDB.open("mystash",1);o.onupgradeneeded=()=>o.result.createObjectStore("kv");o.onsuccess=()=>r(o.result);o.onerror=()=>r(null)}catch(x){r(null)}});
+const load=async()=>{const d=await db;if(!d)return null;return new Promise(r=>{const g=d.transaction("kv").objectStore("kv").get("s");g.onsuccess=()=>r(g.result);g.onerror=()=>r(null)})};
+let tm;const save=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const d=await db;if(d)d.transaction("kv","readwrite").objectStore("kv").put(S,"s")},120)};
+
+/* ---------- Utilità ---------- */
+let tt;const toast=m=>{const t=$("#toast");t.textContent=m;t.className="on";clearTimeout(tt);tt=setTimeout(()=>t.className="",1900)};
+const sheet=h=>{$("#pn").innerHTML=h;$("#sh").dataset.id="";$("#sh").classList.add("on")},close=()=>{$("#sh").classList.remove("on");$("#sh").dataset.id=""};
+const copy=t=>(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copiato"),()=>sheet(`<p class="mu">Tieni premuto sul testo, scegli Seleziona tutto e poi Copia.</p><textarea rows="10" readonly onfocus="this.select()">${e(t)}</textarea>`));
+const out=async(name,txt)=>{const f=new File([txt],name,{type:"text/plain"});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(x){if(x.name=="AbortError")return}const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
+const mins=c=>Math.max(1,Math.round(c.reading_time_sec/60));
+const hit=(c,t)=>!t||[c.headline,c.body,c.takeaway,c.topic,c.tags.join(" "),c.source_title,c.source_author,c.note].join(" ").toLowerCase().includes(t.toLowerCase());
+const md=(t,l)=>`# ${t}\n\n`+l.map(c=>`## ${c.headline}\n\n${c.body}\n\n**Takeaway:** ${c.takeaway}\n\n*${[c.topic,c.source_title,c.source_author].filter(Boolean).join(", ")}*${c.source_url?"\n\n"+c.source_url:""}${c.note?"\n\n> "+c.note.replace(/\n/g,"\n> "):""}\n`).join("\n---\n\n");
+
+/* ---------- Schede: normalizzazione e prompt ---------- */
+const nz=x=>{const t=s=>String(s==null?"":s).trim();const b=t(x.body).slice(0,450),k=t(x.takeaway).slice(0,220);return{id:t(x.id)||uid(),headline:t(x.headline).slice(0,70),body:b,takeaway:k,topic:t(x.topic).slice(0,30)||"Generale",tags:[].concat(x.tags||[]).map(t).filter(Boolean).slice(0,8),course:t(x.course).slice(0,40),img:/^https:\/\/upload\.wikimedia\.org\//.test(t(x.img))?t(x.img):"",imgt:t(x.imgt).slice(0,100),imgq:t(x.image_query||x.imgq).slice(0,60),source_title:t(x.source_title).slice(0,120),source_author:t(x.source_author).slice(0,80),source_url:/^https?:\/\//i.test(t(x.source_url))?t(x.source_url):"",reading_time_sec:+x.reading_time_sec>0?Math.round(+x.reading_time_sec):Math.max(15,Math.round((b.length+k.length)/17)),created_at:t(x.created_at)||new Date().toISOString(),readDay:/^\d{4}-\d\d-\d\d$/.test(x.readDay)?x.readDay:null,folders:Array.isArray(x.folders)?x.folders.map(String):[],note:t(x.note).slice(0,2000)}};
+const parse=s=>{let a;try{a=JSON.parse(s.trim().replace(/^```(?:json)?\s*|\s*```$/g,""))}catch(x){return{err:"JSON non valido. Copia di nuovo tutta la risposta dell’AI."}}
+if(a&&Array.isArray(a.cards))a=a.cards;if(!Array.isArray(a))return{err:"Mi aspetto un elenco di schede tra parentesi quadre."};
+const c=a.filter(x=>x&&x.headline&&x.body&&x.takeaway).map(x=>nz({...x,id:"",folders:[],readDay:null,note:"",created_at:""}));
+return c.length?{cards:c}:{err:"Nessuna scheda valida: servono headline, body e takeaway."}};
+const mk=t=>`Agisci come editor di microlearning. Trasforma il CONTENUTO in 4-8 Idea Cards in ${S.prefs.lang}.
+Interessi dell’utente: ${S.prefs.interests||"non specificati"}.
+Regole: un solo concetto per scheda; headline max 70 caratteri; body max 450 caratteri; takeaway pratico e applicabile subito; niente retorica motivazionale; nessuna citazione inventata; usa solo il contenuto fornito.
+Se il CONTENUTO è solo un URL, un titolo o un argomento e non puoi consultare davvero la fonte, dimmelo e chiedimi di incollare il testo, oppure usa la tua conoscenza generale scrivendo in source_title "(conoscenza generale, non verificata)". Non fingere di aver letto la fonte.
+Rispondi SOLO con un array JSON valido, senza markdown né commenti. Ogni oggetto: {"headline":"","body":"","takeaway":"","topic":"","tags":[],"source_title":"","source_author":"","source_url":"","reading_time_sec":30}
+CONTENUTO:
+${t}`;
+
+/* ---------- KPI ---------- */
+function kpi(){const m={};S.cards.forEach(c=>{if(c.readDay)m[c.readDay]=(m[c.readDay]||0)+1});const g=S.prefs.goal,ok=Object.keys(m).filter(k=>m[k]>=g).sort();
+let best=0,run=0,prev=null;ok.forEach(k=>{run=prev&&dadd(prev,1)==k?run+1:1;prev=k;best=Math.max(best,run)});
+let st=0,d=day();if(!(m[d]>=g))d=dadd(d,-1);while(m[d]>=g){st++;d=dadd(d,-1)}return{m,ok,best,st}}
+
+/* ---------- Componenti ---------- */
+const card=(c,feed)=>`<article class="card" data-id="${c.id}">${c.img?`<figure class="fg"><img src="${e(c.img)}" alt="" loading="lazy" onerror="this.parentNode.remove()"><figcaption class="cr">Immagine da <a href="https://it.wikipedia.org/wiki/${encodeURIComponent(c.imgt||"")}" target="_blank" rel="noopener">Wikipedia</a>, licenza nella voce</figcaption></figure>`:""}<div class="meta"><span class="chip">${e(c.topic)}</span><span class="mu">${mins(c)} min${c.readDay?", letta":""}</span></div>
+<h2>${e(c.headline)}</h2><p>${e(c.body)}</p><div class="tk"><b>Takeaway</b>${e(c.takeaway)}</div>${c.note?`<div class="nt">${e(c.note)}</div>`:""}
+<div class="mu src">${c.source_url?`<a href="${e(c.source_url)}" target="_blank" rel="noopener">${e(c.source_title||c.source_url)}</a>`:e(c.source_title)}${c.source_author?", "+e(c.source_author):""}</div>
+<div class="acts"><button class="btn p" data-a="rd">${I("check")}${c.readDay?"Letta":"Segna letta"}</button><button class="btn" data-a="sv">${I("bm")}${c.folders.length?"Stashed":"Stash This"}</button></div>
+<div class="acts2"><button class="ib${c.note?" on":""}" data-a="nt">${I("note")}</button><button class="ib" data-a="ls">${I("snd")}</button><button class="ib" data-a="sh2">${I("shr")}</button>${feed?`<button class="ib" data-a="nx">${I("nx")}</button>`:""}</div></article>`;
+const row=c=>`<button class="li" data-a="op" data-id="${c.id}"><span><b>${e(c.headline)}</b><small class="mu">${e(c.topic)}, ${mins(c)} min</small></span>${c.readDay?I("check"):""}</button>`;
+const sx=(v,l)=>`<div class="stat"><b>${v}</b><span class="mu">${l}</span></div>`;
+
+/* ---------- Viste ---------- */
+const allC=()=>LIB.courses.concat(S.gen||[]);
+const KEY=()=>localStorage.getItem("ak")||"";
+const jarr=t=>{try{return JSON.parse(t.slice(t.indexOf("["),t.lastIndexOf("]")+1))}catch(x){throw new Error("Risposta non valida, riprova")}};
+const PV={groq:["https://api.groq.com/openai/v1","llama-3.3-70b-versatile"],mistral:["https://api.mistral.ai/v1","mistral-small-latest"]};
+const prov=()=>localStorage.getItem("ap")||"groq";
+async function ai(prompt){const k=KEY();if(!k)throw new Error("Aggiungi la chiave API in Impostazioni");const p=PV[prov()]||PV.groq;let r;
+try{r=await fetch(p[0]+"/chat/completions",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+k},body:JSON.stringify({model:localStorage.getItem("am")||p[1],max_tokens:3000,temperature:0.4,messages:[{role:"user",content:prompt}]})})}catch(x){throw new Error("Connessione non riuscita")}
+const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status==401?"Chiave API non valida":r.status==429?"Limite gratuito raggiunto, riprova tra poco":(j.error&&j.error.message)||"Errore "+r.status);
+return j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content||""}
+async function wimg(c){if(!c.imgq||c.img)return;try{const j=await(await fetch("https://it.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=700&gsrsearch="+encodeURIComponent(c.imgq))).json(),p=Object.values((j.query||{}).pages||{}).filter(x=>x.thumbnail).sort((a,b)=>a.index-b.index)[0];if(p){c.img=p.thumbnail.source;c.imgt=p.title}}catch(x){}}
+const chooser=()=>`<div class="row">${LIB.themes.map(t=>`<button class="chip${(S.prefs.themes||[]).includes(t.id)?" sel":""}" data-a="tg" data-t="${t.id}">${e(t.name)}</button>`).join("")}</div>`;
+const prog=c=>{const l=S.cards.filter(x=>x.course==c.id);return{n:c.cards.length,r:l.filter(x=>x.readDay).length}};
+const crs=c=>{const p=prog(c);return`<button class="li" data-a="co" data-c="${c.id}"><span><b>${e(c.title)}</b><small class="mu">${e(c.desc)}</small></span><span class="mu">${p.r?p.r+" di "+p.n:p.n+" schede"}</span></button>`};
+const V={
+home(){const k=kpi(),g=S.prefs.goal,n=k.m[day()]||0,h=new Date().getHours(),mine=allC().filter(c=>S.cards.some(x=>x.course==c.id));
+return`<p class="mu" style="margin:6px 0 0">${new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"})}</p><h1>${h<12?"Buongiorno":h<18?"Buon pomeriggio":"Buonasera"}</h1>
+<div class="box"><div class="meta"><span><b>${n}</b> su ${g} schede oggi</span><span class="fl">${I("fl")}${k.st} giorni</span></div><div class="bar"><i style="width:${Math.min(100,100*n/g)}%"></i></div></div>
+<div class="box"><h2>Cosa vuoi imparare?</h2><input id="aq" placeholder="Es. interesse composto, delega, OKR" value="${e(aqv)}" enterkeyhint="go"><div class="row"><button class="btn p" data-a="aq">${I("sr")}Trova topic</button></div>${busy?`<p class="mu">${e(busy)}…</p>`:""}${prop.length?`<h3>Scegli un topic</h3>${prop.map((p,i)=>`<button class="li" data-a="pg" data-i="${i}"><span><b>${e(p.title)}</b><small class="mu">${e(p.desc)}</small></span>${I("nx")}</button>`).join("")}`:""}</div>
+<h3>I tuoi percorsi</h3>${mine.map(crs).join("")||`<p class="mu">Scrivi un argomento qui sopra, oppure parti da un topic già pronto in Discover.</p>`}`},
+olderhome(){const k=kpi(),g=S.prefs.goal,n=k.m[day()]||0,h=new Date().getHours(),th=S.prefs.themes||[];
+const head=`<p class="mu" style="margin:6px 0 0">${new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"})}</p><h1>${h<12?"Buongiorno":h<18?"Buon pomeriggio":"Buonasera"}</h1>`;
+if(!S.prefs.ok)return head+`<div class="box"><h2>Cosa vuoi imparare?</h2><p class="mu">Scegli una o più tematiche. Ti proporremo i topic da cui iniziare.</p>${chooser()}<div class="row"><button class="btn p" data-a="ok">Mostrami i topic</button></div></div>`;
+return head+`<div class="box"><div class="meta"><span><b>${n}</b> su ${g} schede oggi</span><span class="fl">${I("fl")}${k.st} giorni</span></div><div class="bar"><i style="width:${Math.min(100,100*n/g)}%"></i></div></div><h3>Topic per te</h3>${LIB.courses.filter(c=>th.includes(c.theme)).map(crs).join("")||`<p class="mu">Nessuna tematica scelta.</p>`}<div class="row"><button class="btn" data-a="go" data-t="disc">Cambia tematiche</button></div>`},
+play(){const k=playing,r=list.filter(x=>x.readDay).length;
+return`<div class="row"><button class="btn" data-a="go" data-t="home">Topic</button><button class="btn" data-a="dc">${I("tr")}Elimina percorso</button></div><h1>${e(k.title)}</h1><div class="meta"><span class="mu">${r} di ${list.length} lette</span></div><div class="bar"><i style="width:${100*r/list.length}%"></i></div><div id="feed">${list.map(c=>`<div class="cw">${card(c,1)}</div>`).join("")}</div>${r==list.length?`<div class="box"><h2>Topic completato</h2><p>Hai letto tutte le schede. Salva quelle da riprendere oppure scegli un altro topic.</p><div class="row"><button class="btn p" data-a="go" data-t="home">Altri topic</button></div></div>`:""}`},
+disc(){return`<h1>Discover</h1><p class="mu">Topic già pronti: funzionano anche offline e senza AI.</p>${LIB.themes.map(t=>`<h2>${e(t.name)}</h2>`+LIB.courses.filter(c=>c.theme==t.id).map(crs).join("")).join("")}`},
+oldhome(){const k=kpi(),g=S.prefs.goal,n=k.m[day()]||0,h=new Date().getHours(),cs=S.cards;
+return`<p class="mu" style="margin:6px 0 0">${new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"})}</p><h1>${h<12?"Buongiorno":h<18?"Buon pomeriggio":"Buonasera"}</h1>
+<div class="box"><div class="meta"><span><b>${n}</b> su ${g} schede oggi</span><span class="fl">${I("fl")}${k.st} giorni</span></div><div class="bar"><i style="width:${Math.min(100,100*n/g)}%"></i></div></div>
+${cs.length?`<div id="feed">${cs.map(c=>`<div class="cw">${card(c,1)}</div>`).join("")}</div><button class="li" data-a="go" data-t="stash"><b>Schede salvate</b><span class="mu">${cs.filter(c=>c.folders.length).length}</span></button>`:`<div class="box"><h2>Inizia da qui</h2><p>Non hai ancora schede. Incolla un testo, copia il prompt, incollalo in ChatGPT e importa le schede che ti restituisce.</p><div class="row"><button class="btn p" data-a="go" data-t="add">Stash This</button></div></div>`}`},
+olddisc(){const cs=S.cards,tc={};cs.forEach(c=>{const t=tc[c.topic]=tc[c.topic]||{n:0,s:0,r:0};t.n++;if(c.readDay)t.r++;if(c.folders.length)t.s++});
+const sc=c=>tc[c.topic].r+tc[c.topic].s,top=Object.entries(tc).sort((a,b)=>sc({topic:b[0]})-sc({topic:a[0]})),un=cs.filter(c=>!c.readDay).sort((a,b)=>sc(b)-sc(a)).slice(0,5),ints=S.prefs.interests.split(",").map(x=>x.trim()).filter(Boolean);
+return`<h1>Discover</h1><h3>Argomenti</h3>${top.length?`<div class="row">${top.map(([t,v])=>`<button class="chip" data-a="ft" data-t="${e(t)}">${e(t)} ${v.n}</button>`).join("")}</div>`:`<p class="mu">Appariranno con le prime schede importate.</p>`}
+<h3>Da leggere, secondo le tue preferenze</h3>${un.map(row).join("")||`<p class="mu">Non c’è niente da leggere.</p>`}
+<h3>Recenti</h3>${cs.slice(0,5).map(row).join("")||`<p class="mu">Ancora nessuna scheda.</p>`}
+<h3>Genera schede su un argomento</h3>${ints.length?`<div class="row">${ints.map(t=>`<button class="chip" data-a="tp" data-t="${e(t)}">${e(t)}</button>`).join("")}</div>`:""}
+<input id="tpi" placeholder="Scrivi un argomento"><button class="btn p" data-a="tp">${I("cp")}Copia prompt</button><p class="mu">Incolla il prompt in ChatGPT, poi importa il JSON da Stash This.</p>`},
+stash(){if(openF){const f=S.folders.find(x=>x.id==openF);if(f)return`<button class="btn" data-a="bk">Raccolte</button><h1>${e(f.name)}</h1><div class="row"><button class="btn" data-a="ef">${I("ed")}Rinomina</button><button class="btn" data-a="df">${I("tr")}Elimina</button><button class="btn" data-a="mdf">${I("dn")}Markdown</button></div><input id="fq" type="search" placeholder="Cerca nella raccolta"><div id="fl"></div>`;openF=null}
+return`<h1>My Stash</h1>${S.folders.map(f=>`<button class="li" data-a="of" data-f="${f.id}"><b>${e(f.name)}</b><span class="mu">${S.cards.filter(c=>c.folders.includes(f.id)).length} schede</span></button>`).join("")}<div class="row"><button class="btn p" data-a="nf">${I("pl")}Nuova raccolta</button><button class="btn" data-a="mda">${I("dn")}Esporta tutto in Markdown</button></div>`},
+srch(){const ts=[...new Set(S.cards.map(c=>c.topic))];
+return`<h1>Cerca</h1><input id="sq" type="search" placeholder="Titoli, testi, tag, fonti, note" autocomplete="off"><div id="flt"><select id="ft2"><option value="">Ogni argomento</option>${ts.map(t=>`<option${t==pre?" selected":""}>${e(t)}</option>`).join("")}</select><select id="fr"><option value="">Lette e non</option><option value="1">Lette</option><option value="0">Non lette</option></select><select id="fs"><option value="">Salvate e non</option><option value="1">Salvate</option><option value="0">Non salvate</option></select><select id="fd"><option value="">Sempre</option><option value="7">Ultimi 7 giorni</option><option value="30">Ultimi 30 giorni</option></select></div><div id="res"></div>`},
+dash(){const k=kpi(),t=day(),g=S.prefs.goal,rd=S.cards.filter(c=>c.readDay),wk=rd.filter(c=>c.readDay>dadd(t,-7)),sec=rd.reduce((a,c)=>a+c.reading_time_sec,0);
+const rate=l=>l.length?Math.round(100*l.filter(c=>c.folders.length||c.note).length/l.length):null;
+const ws=[3,2,1,0].map(i=>rate(rd.filter(c=>c.readDay<=dadd(t,-7*i)&&c.readDay>dadd(t,-7*i-7))));
+const start=dadd(t,-89),pad=(new Date(start+"T12:00:00").getDay()+6)%7;
+const hm="<i></i>".repeat(pad)+Array.from({length:90},(_,i)=>{const d=dadd(t,i-89),c=k.m[d]||0;return`<i class="h${!c?0:c>=g?3:c*2>=g?2:1}" title="${d}: ${c}"></i>`}).join("");
+const tr={},ts={};rd.forEach(c=>tr[c.topic]=(tr[c.topic]||0)+1);S.cards.filter(c=>c.folders.length).forEach(c=>ts[c.topic]=(ts[c.topic]||0)+1);
+const bars=o=>{const a=Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,5),m=a[0]?a[0][1]:1;return a.map(([n,v])=>`<div class="mu" style="margin-top:8px">${e(n)}: ${v}</div><div class="bar"><i style="width:${100*v/m}%"></i></div>`).join("")||`<p class="mu">Ancora nessun dato.</p>`};
+const r=rate(rd);
+return`<h1>Dashboard</h1><h3>Costanza</h3><div class="stats">${sx(k.st,"Streak")}${sx(k.best,"Record")}${sx(k.ok.length,"Giorni a obiettivo")}</div><div class="box"><div class="hm">${hm}</div><p class="mu">Ultimi 90 giorni</p></div>
+<h3>Volume</h3><div class="stats">${sx(rd.length,"Lette")}${sx(wk.length,"Ultimi 7 giorni")}${sx(Math.round(sec/60)+" min","Tempo totale")}</div><p class="mu">Tempo medio per scheda: ${rd.length?Math.round(sec/rd.length)+" secondi":"nessun dato"}</p>
+<h3>Argomenti</h3><div class="box"><b>Più letti</b>${bars(tr)}</div><div class="box"><b>Più salvati</b>${bars(ts)}</div>
+<h3>Actionability rate</h3><div class="box"><div class="big">${r==null?"–":r+"%"}</div><p class="mu">Delle schede lette, quante hai salvato o annotato. Sotto, le ultime 4 settimane (la più recente a destra).</p><div class="wk">${ws.map(w=>`<div><i style="height:${w||0}%"></i><small class="mu">${w==null?"–":w+"%"}</small></div>`).join("")}</div></div>`},
+add(){const L=localStorage;return`<h1>Stash This</h1><p class="mu">1. Incolla un testo, appunti, un estratto, un titolo o un URL. 2. Copia il prompt. 3. Incollalo in ChatGPT. 4. Incolla qui sotto il JSON che ti risponde.</p>
+<textarea id="src" rows="6" placeholder="Il contenuto da trasformare in schede">${e(L.getItem("src")||"")}</textarea><button class="btn p" data-a="cp">${I("cp")}Copia prompt</button><p class="mu">Un URL da solo non basta: l’AI non può aprire i link, incolla il testo.</p>
+<h3>JSON ricevuto da ChatGPT</h3><textarea id="js" rows="6" placeholder="Incolla qui la risposta">${e(L.getItem("js")||"")}</textarea><button class="btn p" data-a="pv">Anteprima</button><div id="pvw"></div>`},
+set(){const p=S.prefs;return`<h1>Impostazioni</h1><label>I tuoi interessi, separati da virgola</label><input id="pint" value="${e(p.interests)}"><label>Lingua delle schede</label><input id="plang" value="${e(p.lang)}"><label>Obiettivo giornaliero, in schede</label><input id="pgoal" type="number" min="1" max="30" value="${p.goal}">
+<div class="row"><button class="btn" data-a="th">${I("mn")}Tema ${p.theme=="dark"?"scuro":"chiaro"}</button></div><h3>AI gratuita</h3><p class="mu">Per creare topic e schede su qualsiasi argomento serve una chiave gratuita. Resta solo su questo telefono e non entra nei backup.</p><label>Servizio</label><select id="pprov"><option value="groq"${prov()=="groq"?" selected":""}>Groq (consigliato)</option><option value="mistral"${prov()=="mistral"?" selected":""}>Mistral</option></select><label>Chiave API</label><input id="pkey" type="password" autocomplete="off" value="${e(localStorage.getItem("ak")||"")}"><label>Modello (vuoto = predefinito)</label><input id="pmod" value="${e(localStorage.getItem("am")||"")}"><p class="mu">Chiavi gratuite su console.groq.com o console.mistral.ai. Limiti e modelli gratuiti cambiano spesso.</p><h3>Avanzato</h3><div class="row"><button class="btn" data-a="go" data-t="add">Importa schede da ChatGPT</button></div><h3>Backup</h3><p class="mu">Esporta un file JSON e caricalo a mano nel tuo repository privato su GitHub.</p><div class="row"><button class="btn p" data-a="ex">${I("dn")}Esporta backup</button><button class="btn" data-a="imp">${I("up")}Importa backup</button></div><h3>Dati</h3><div class="row"><button class="btn" data-a="wipe">${I("tr")}Cancella tutti i dati</button></div><input id="fi" type="file" accept=".json,application/json" hidden>`}};
+
+const res=()=>{const t=$("#sq").value,tp=$("#ft2").value,r=$("#fr").value,s=$("#fs").value,d=$("#fd").value,lim=d?new Date(Date.now()-d*864e5).toISOString():"";pre="";
+const l=S.cards.filter(c=>hit(c,t)&&(!tp||c.topic==tp)&&(r===""||!!c.readDay==(r=="1"))&&(s===""||!!c.folders.length==(s=="1"))&&(!d||c.created_at>=lim));
+$("#res").innerHTML=`<p class="mu">${l.length} risultati</p>`+l.map(row).join("")};
+const fl=()=>{$("#fl").innerHTML=S.cards.filter(c=>c.folders.includes(openF)&&hit(c,$("#fq").value)).map(row).join("")||`<p class="mu">Nessuna scheda in questa raccolta.</p>`};
+const pick=()=>{const c=S.cards.find(x=>x.id==cur);sheet(`<h2>Salva in</h2>${S.folders.map(f=>`<button class="li" data-a="tf" data-f="${f.id}"><b>${e(f.name)}</b>${c.folders.includes(f.id)?I("check"):""}</button>`).join("")}<div class="row"><button class="btn p" data-a="x">Fatto</button></div>`)};
+const theme=()=>{document.documentElement.dataset.t=S.prefs.theme;$("meta[name=theme-color]").content=S.prefs.theme=="dark"?"#0f1117":"#f2f4f8"};
+
+function draw(){const keep=shown==tab&&tab=="srch"&&$("#sq");
+if(!keep)$("#v").innerHTML=V[tab]();
+$("#nav").innerHTML=[["home","Home","home"],["disc","Discover","cmp"],["stash","My Stash","bm"],["srch","Cerca","sr"],["dash","KPI","ch"]].map(([t,l,i])=>`<button data-a="go" data-t="${t}" class="${tab==t||tab=="play"&&t=="home"?"on":""}">${I(i)}${l}</button>`).join("");
+if(tab=="play"){const f=$("#feed");if(f)f.scrollLeft=idx*f.clientWidth}
+if(tab=="srch")res();if(tab=="stash"&&openF)fl();shown=tab;
+const id=$("#sh").dataset.id;if(id&&$("#sh").classList.contains("on")){const c=S.cards.find(x=>x.id==id);if(c)$("#pn").innerHTML=card(c)}}
+
+/* ---------- Azioni ---------- */
+const A={
+dc(){const k=playing;if(!k||!confirm("Eliminare il percorso “"+k.title+"” e le sue schede? Si perdono anche note, salvataggi e letture."))return;S.cards=S.cards.filter(x=>x.course!=k.id);S.gen=(S.gen||[]).filter(x=>x.id!=k.id);list=[];playing=null;save();tab="home";shown="";draw();toast("Percorso eliminato")},
+wipe(){if(!confirm("Cancellare TUTTI i dati dell’app (schede, percorsi, note, raccolte, progressi)? Se vuoi tenerli, esporta prima un backup. Non si può annullare."))return;S.cards=[];S.gen=[];S.folders=[["f1","Best Ideas"],["f2","Management"],["f3","To Apply"],["f4","Personal Growth"],["f5","Quotes"]].map(([id,name])=>({id,name}));list=[];playing=null;prop=[];openF=null;localStorage.removeItem("src");localStorage.removeItem("js");save();tab="home";shown="";draw();toast("Dati cancellati")},
+async aq(){if(busy)return;const q=aqv.trim();if(!q)return toast("Scrivi un argomento");
+if(!KEY()){toast("Prima aggiungi la chiave API");tab="set";shown="";draw();return}
+busy="Sto cercando i topic";prop=[];draw();
+try{const a=jarr(await ai(`Sei un editor di microlearning. L’utente vuole imparare: “${q}”. Proponi 5 topic distinti e concreti, in ordine logico di apprendimento, in ${S.prefs.lang}. Rispondi SOLO con un array JSON, senza markdown: [{"title":"max 50 caratteri","desc":"una riga, max 90 caratteri"}]`));
+prop=a.filter(x=>x&&x.title).slice(0,6).map(x=>({title:String(x.title).slice(0,60),desc:String(x.desc||"").slice(0,100)}));if(!prop.length)throw new Error("Nessun topic trovato")}catch(x){toast(x.message||"Errore")}
+busy="";draw()},
+async pg(c,b){if(busy)return;const p=prop[+b.dataset.i],q=aqv.trim();if(!p)return;busy="Sto creando le schede";draw();
+try{const r=parse(JSON.stringify(jarr(await ai(`Crea un percorso di microlearning sul topic “${p.title}” (argomento generale: ${q}) in ${S.prefs.lang}. Da 5 a 6 schede, in ordine didattico, dal concetto base all’applicazione. Regole: un solo concetto per scheda; headline max 70 caratteri; body max 400 caratteri; takeaway pratico in una frase; contenuto concreto, niente retorica motivazionale. Non hai consultato fonti: usa solo conoscenza generale, non inventare citazioni, studi, nomi o numeri precisi di cui non sei sicuro; se un dato è incerto, evitalo. Per ogni scheda indica in image_query il titolo di una voce di Wikipedia in italiano che la illustra bene con una foto o un diagramma (per esempio “Nana bianca”), oppure una stringa vuota. Rispondi SOLO con un array JSON, senza markdown: [{"headline":"","body":"","takeaway":"","tags":[],"image_query":""}]`))));
+if(r.err)throw new Error(r.err);const id="g"+uid();
+(S.gen=S.gen||[]).push({id,theme:"mio",title:p.title,desc:p.desc,cards:r.cards.map((x,i)=>({...x,id:id+"-"+(i+1),course:id,topic:q.slice(0,30)||"Generale",source_title:"Generato con AI, senza fonti verificate",source_url:"",reading_time_sec:40,readDay:null,folders:[],note:""}))});
+prop=[];busy="";A.co(null,{dataset:{c:id}});return}catch(x){toast(x.message||"Errore")}
+busy="";draw()},
+tg(c,b){const t=b.dataset.t,p=S.prefs,l=p.themes||[];p.themes=l.includes(t)?l.filter(x=>x!=t):[...l,t];if(tab=="disc")p.ok=true;save();draw()},
+ok(){if(!(S.prefs.themes||[]).length)return toast("Scegli almeno una tematica");S.prefs.ok=true;save();draw()},
+co(c,b){const k=allC().find(x=>x.id==b.dataset.c),have=new Set(S.cards.map(x=>x.id));S.cards.unshift(...k.cards.filter(x=>!have.has(x.id)).map(x=>nz({...x,readDay:null,folders:[],note:""})));
+list=k.cards.map(x=>S.cards.find(y=>y.id==x.id));playing=k;idx=Math.max(0,list.findIndex(x=>!x.readDay));save();tab="play";shown="";draw();scrollTo(0,0);Promise.all(list.map(wimg)).then(()=>{save();if(tab=="play")draw()})},
+go(c,b){tab=b.dataset.t;openF=null;close();shown="";draw();scrollTo(0,0)},
+ft(c,b){pre=b.dataset.t;tab="srch";shown="";draw();scrollTo(0,0)},
+x:close,
+rd(c){c.readDay=c.readDay?null:day();save();draw();toast(c.readDay?"Scheda letta":"Segnata come non letta");if(tab=="play"&&c.readDay&&idx<list.length-1)setTimeout(()=>A.nx(),450)},
+sv(c){cur=c.id;pick()},
+tf(c,b){const k=S.cards.find(x=>x.id==cur),f=b.dataset.f;k.folders=k.folders.includes(f)?k.folders.filter(i=>i!=f):[...k.folders,f];save();pick();draw()},
+nt(c){cur=c.id;sheet(`<h2>Nota personale</h2><textarea id="ntx" rows="6">${e(c.note)}</textarea><div class="row"><button class="btn p" data-a="sn">Salva nota</button></div>`)},
+sn(){const c=S.cards.find(x=>x.id==cur);c.note=$("#ntx").value.trim();save();close();draw();toast("Nota salvata")},
+ls(c){if(!window.speechSynthesis)return toast("Voce non supportata");if(speechSynthesis.speaking){speechSynthesis.cancel();return}const u=new SpeechSynthesisUtterance(`${c.headline}. ${c.body}. ${c.takeaway}`);u.lang=/ital/i.test(S.prefs.lang)?"it-IT":"en-US";speechSynthesis.speak(u)},
+sh2(c){const t=`${c.headline}\n\n${c.body}\n\nTakeaway: ${c.takeaway}`;navigator.share?navigator.share({text:t}).catch(()=>{}):copy(t)},
+nx(){const f=$("#feed");if(idx<list.length-1)f.scrollBy({left:f.clientWidth,behavior:"smooth"});else toast("Le hai viste tutte")},
+op(c){sheet(card(c));$("#sh").dataset.id=c.id},
+cp(){const t=$("#src").value.trim();if(!t)return toast("Incolla prima un contenuto");copy(mk(t))},
+tp(c,b){const t=b.dataset.t||$("#tpi").value.trim();if(!t)return toast("Scrivi un argomento");copy(mk("Argomento: "+t+" (nessun testo fornito)"))},
+pv(){const r=parse($("#js").value);if(r.err){$("#pvw").innerHTML=`<p class="err">${e(r.err)}</p>`;return}pend=r.cards;$("#pvw").innerHTML=`<h3>${pend.length} schede valide</h3>${pend.map(c=>`<div class="box"><span class="chip">${e(c.topic)}</span><h2>${e(c.headline)}</h2><p class="mu">${e(c.body)}</p></div>`).join("")}<button class="btn p" data-a="im">Salva ${pend.length} schede</button>`},
+im(){const fresh=pend.filter(c=>!S.cards.some(x=>x.headline.toLowerCase()==c.headline.toLowerCase()));S.cards.unshift(...fresh);pend=[];localStorage.removeItem("src");localStorage.removeItem("js");save();idx=0;tab="home";shown="";draw();scrollTo(0,0);toast(fresh.length+" schede salvate")},
+of(c,b){openF=b.dataset.f;shown="";draw();scrollTo(0,0)},
+bk(){openF=null;shown="";draw()},
+nf(){const v=prompt("Nome della nuova raccolta");if(v&&v.trim()){S.folders.push({id:uid(),name:v.trim()});save();draw()}},
+ef(){const f=S.folders.find(x=>x.id==openF),v=prompt("Nuovo nome",f.name);if(v&&v.trim()){f.name=v.trim();save();shown="";draw()}},
+df(){const f=S.folders.find(x=>x.id==openF);if(confirm("Eliminare la raccolta? Le schede restano nell’app.")){S.folders=S.folders.filter(x=>x!==f);S.cards.forEach(c=>c.folders=c.folders.filter(i=>i!=f.id));openF=null;save();shown="";draw()}},
+mdf(){const f=S.folders.find(x=>x.id==openF);out(f.name+".md",md(f.name,S.cards.filter(c=>c.folders.includes(f.id))))},
+mda(){out("scintilla.md",md("My Stash",S.cards.filter(c=>c.folders.length)))},
+th(){S.prefs.theme=S.prefs.theme=="dark"?"light":"dark";theme();save();shown="";draw()},
+ex(){out("scintilla-backup-"+day()+".json",JSON.stringify({app:"mystash",schema:1,exported_at:new Date().toISOString(),data:S},null,1))},
+imp(){$("#fi").click()},
+mg(){const d=bk2;let k=0;(d.gen||[]).forEach(g=>{if(g&&g.id&&Array.isArray(g.cards)&&!(S.gen||[]).some(y=>y.id==g.id))(S.gen=S.gen||[]).push(g)});d.cards.map(nz).forEach(x=>{const o=S.cards.find(c=>c.id==x.id||c.headline.toLowerCase()==x.headline.toLowerCase());if(o){o.readDay=o.readDay||x.readDay;o.note=o.note||x.note;o.folders=[...new Set([...o.folders,...x.folders])]}else{S.cards.push(x);k++}});
+d.folders.forEach(f=>{if(f&&f.id&&f.name&&!S.folders.some(y=>y.id==f.id))S.folders.push({id:String(f.id),name:String(f.name)})});S.cards.sort((a,b)=>b.created_at>a.created_at?1:-1);save();close();shown="";draw();toast(k+" nuove schede, nessun duplicato")},
+rp(){const d=bk2;if(!confirm("Sostituire tutti i dati attuali con il backup?"))return;S={v:1,cards:d.cards.map(nz),folders:d.folders.filter(f=>f&&f.id&&f.name).map(f=>({id:String(f.id),name:String(f.name)})),gen:Array.isArray(d.gen)?d.gen:[],prefs:Object.assign({},S.prefs,d.prefs)};theme();save();close();shown="";draw();toast("Backup ripristinato")}};
+
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-a]");if(!b)return;const cd=b.closest("[data-id]"),c=cd?S.cards.find(x=>x.id==cd.dataset.id):null;if(A[b.dataset.a])A[b.dataset.a](c,b)});
+document.addEventListener("input",ev=>{const t=ev.target,i=t.id,p=S.prefs;
+if(i=="sq"||t.closest("#flt"))res();else if(i=="fq")fl();
+else if(i=="pint"){p.interests=t.value;save()}else if(i=="plang"){p.lang=t.value;save()}else if(i=="pgoal"){p.goal=Math.max(1,Math.min(30,+t.value||3));save()}
+else if(i=="src"||i=="js")localStorage.setItem(i,t.value);else if(i=="pkey")localStorage.setItem("ak",t.value.trim());else if(i=="pmod")localStorage.setItem("am",t.value.trim());else if(i=="pprov"){localStorage.setItem("ap",t.value);localStorage.removeItem("am");$("#pmod").value=""}else if(i=="aq")aqv=t.value});
+document.addEventListener("change",ev=>{const t=ev.target;if(t.closest("#flt"))res();
+if(t.id=="fi"&&t.files[0])t.files[0].text().then(s=>{let j;try{j=JSON.parse(s)}catch(x){return toast("File non valido")}
+const d=j&&j.app=="mystash"&&j.data;if(!d||!Array.isArray(d.cards)||!Array.isArray(d.folders))return toast("Non è un backup di MyStash");bk2=d;
+sheet(`<h2>Backup del ${e((j.exported_at||"").slice(0,10))}</h2><p>${d.cards.length} schede e ${d.folders.length} raccolte (schema ${e(j.schema)})</p><div class="row"><button class="btn p" data-a="mg">Fondi con i dati attuali</button><button class="btn" data-a="rp">Sostituisci tutto</button></div><p class="mu">Fondi non cancella nulla e salta i duplicati.</p>`)})});
+document.addEventListener("scroll",ev=>{const f=ev.target;if(f.id=="feed")idx=Math.round(f.scrollLeft/f.clientWidth)},true);
+
+document.addEventListener("keydown",ev=>{if(ev.key=="Enter"&&ev.target.id=="aq")A.aq()});
+/* ---------- Avvio ---------- */
+(async()=>{const d=await load();if(d&&d.cards){S=d;S.prefs=Object.assign({interests:"",lang:"italiano",goal:3,theme:"dark"},S.prefs)}
+$("#hd").innerHTML=`<b class="logo">Scintilla<span>✦</span></b><div><button class="ib" data-a="go" data-t="set" aria-label="Impostazioni">${I("gr")}</button></div>`;
+theme();draw();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+try{const cv=document.createElement("canvas");cv.width=cv.height=180;const x=cv.getContext("2d");x.fillStyle="#171a22";x.fillRect(0,0,180,180);x.fillStyle="#a5b8ff";x.font="600 120px ui-serif,Georgia,serif";x.textAlign="center";x.textBaseline="middle";x.fillText("S",90,98);const l=document.createElement("link");l.rel="apple-touch-icon";l.href=cv.toDataURL();document.head.appendChild(l)}catch(x){}})();
+</script>
+</body>
+</html>
