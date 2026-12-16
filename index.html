@@ -135,7 +135,7 @@ let st=0,d=day();if(!(m[d]>=g))d=dadd(d,-1);while(m[d]>=g){st++;d=dadd(d,-1)}ret
 const card=(c,feed)=>`<article class="card" data-id="${c.id}">${c.img?`<figure class="fg"><img src="${e(c.img)}" alt="" loading="lazy" onerror="this.parentNode.remove()"><figcaption class="cr">Immagine da <a href="https://it.wikipedia.org/wiki/${encodeURIComponent(c.imgt||"")}" target="_blank" rel="noopener">Wikipedia</a>, licenza nella voce</figcaption></figure>`:""}<div class="meta"><span class="chip">${e(c.topic)}</span><span class="mu">${mins(c)} min${c.readDay?", letta":""}</span></div>
 <h2>${e(c.headline)}</h2><p>${e(c.body)}</p><div class="tk"><b>Takeaway</b>${e(c.takeaway)}</div>${c.note?`<div class="nt">${e(c.note)}</div>`:""}
 <div class="mu src">${c.source_url?`<a href="${e(c.source_url)}" target="_blank" rel="noopener">${e(c.source_title||c.source_url)}</a>`:e(c.source_title)}${c.source_author?", "+e(c.source_author):""}</div>
-<div class="acts"><button class="btn p" data-a="rd">${I("check")}${c.readDay?"Letta":"Segna letta"}</button><button class="btn" data-a="sv">${I("bm")}${c.folders.length?"Stashed":"Stash This"}</button></div>
+<div class="acts"><button class="btn p" data-a="rd">${I("check")}${c.readDay?(feed?(list[list.length-1]===c?"Concludi":"Avanti"):"Letta"):"Segna letta"}</button><button class="btn" data-a="sv">${I("bm")}${c.folders.length?"Stashed":"Stash This"}</button></div>
 <div class="acts2"><button class="ib${c.note?" on":""}" data-a="nt">${I("note")}</button><button class="ib" data-a="ls">${I("snd")}</button><button class="ib" data-a="sh2">${I("shr")}</button>${feed?`<button class="ib" data-a="nx">${I("nx")}</button>`:""}</div></article>`;
 const row=c=>`<button class="li" data-a="op" data-id="${c.id}"><span><b>${e(c.headline)}</b><small class="mu">${e(c.topic)}, ${mins(c)} min</small></span>${c.readDay?I("check"):""}</button>`;
 const sx=(v,l)=>`<div class="stat"><b>${v}</b><span class="mu">${l}</span></div>`;
@@ -238,14 +238,20 @@ list=k.cards.map(x=>S.cards.find(y=>y.id==x.id));playing=k;idx=Math.max(0,list.f
 go(c,b){tab=b.dataset.t;openF=null;close();shown="";draw();scrollTo(0,0)},
 ft(c,b){pre=b.dataset.t;tab="srch";shown="";draw();scrollTo(0,0)},
 x:close,
-rd(c){c.readDay=c.readDay?null:day();save();draw();toast(c.readDay?"Scheda letta":"Segnata come non letta");if(tab=="play"&&c.readDay&&idx<list.length-1)setTimeout(()=>A.nx(),450)},
+rd(c){if(tab=="play"&&c.readDay){if(list[list.length-1]===c)A.fin();else A.nx();return}
+c.readDay=c.readDay?null:day();save();draw();toast(c.readDay?"Scheda letta":"Segnata come non letta");
+if(tab=="play"&&c.readDay){if(list.every(x=>x.readDay))setTimeout(()=>A.fin(),450);else if(idx<list.length-1)setTimeout(()=>A.nx(),450)}},
+fin(){const u=list.filter(x=>!x.readDay).length;
+if(u){sheet(`<h2>Quasi finito</h2><p>Ti restano ${u} schede da leggere in questo percorso.</p><div class="row"><button class="btn p" data-a="fu">Vai alla prossima da leggere</button><button class="btn" data-a="go" data-t="home">Esci</button></div>`);return}
+sheet(`<h2>Percorso completato</h2><p>Hai letto tutte le ${list.length} schede di “${e(playing.title)}”.</p><div class="row"><button class="btn p" data-a="go" data-t="home">Altri topic</button><button class="btn" data-a="x">Rivedi le schede</button></div>`)},
+fu(){close();const f=$("#feed");idx=Math.max(0,list.findIndex(x=>!x.readDay));f.scrollTo({left:idx*f.clientWidth,behavior:"smooth"})},
 sv(c){cur=c.id;pick()},
 tf(c,b){const k=S.cards.find(x=>x.id==cur),f=b.dataset.f;k.folders=k.folders.includes(f)?k.folders.filter(i=>i!=f):[...k.folders,f];save();pick();draw()},
 nt(c){cur=c.id;sheet(`<h2>Nota personale</h2><textarea id="ntx" rows="6">${e(c.note)}</textarea><div class="row"><button class="btn p" data-a="sn">Salva nota</button></div>`)},
 sn(){const c=S.cards.find(x=>x.id==cur);c.note=$("#ntx").value.trim();save();close();draw();toast("Nota salvata")},
 ls(c){if(!window.speechSynthesis)return toast("Voce non supportata");if(speechSynthesis.speaking){speechSynthesis.cancel();return}const u=new SpeechSynthesisUtterance(`${c.headline}. ${c.body}. ${c.takeaway}`);u.lang=/ital/i.test(S.prefs.lang)?"it-IT":"en-US";speechSynthesis.speak(u)},
 sh2(c){const t=`${c.headline}\n\n${c.body}\n\nTakeaway: ${c.takeaway}`;navigator.share?navigator.share({text:t}).catch(()=>{}):copy(t)},
-nx(){const f=$("#feed");if(idx<list.length-1)f.scrollBy({left:f.clientWidth,behavior:"smooth"});else toast("Le hai viste tutte")},
+nx(){const f=$("#feed");if(idx<list.length-1)f.scrollBy({left:f.clientWidth,behavior:"smooth"});else A.fin()},
 op(c){sheet(card(c));$("#sh").dataset.id=c.id},
 cp(){const t=$("#src").value.trim();if(!t)return toast("Incolla prima un contenuto");copy(mk(t))},
 tp(c,b){const t=b.dataset.t||$("#tpi").value.trim();if(!t)return toast("Scrivi un argomento");copy(mk("Argomento: "+t+" (nessun testo fornito)"))},
