@@ -72,7 +72,7 @@ nav .on{color:var(--ac);font-weight:600}
 .bd{position:absolute;inset:0;background:#0009}
 .pn{position:absolute;left:0;right:0;bottom:0;max-height:90vh;overflow:auto;background:var(--bg);border-radius:26px 26px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));animation:up .25s}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
-#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:99px;opacity:0;transition:.25s;z-index:30;pointer-events:none;font-size:14px;font-weight:600}
+#toast{position:fixed;left:50%;width:max-content;max-width:86vw;text-align:center;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:99px;opacity:0;transition:.25s;z-index:30;pointer-events:none;font-size:14px;font-weight:600}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 button.chip{padding:9px 16px;font-size:15px}
 .fg{margin:0 0 12px}.fg img{width:100%;max-height:210px;object-fit:cover;border-radius:16px;display:block;background:var(--s2)}.cr{font-size:11px;color:var(--mu);margin-top:4px}.cr a{color:var(--mu)}
@@ -95,8 +95,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const day=(d=new Date)=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const dadd=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return day(d)};
 let S={v:1,cards:[],folders:[["f1","Best Ideas"],["f2","Management"],["f3","To Apply"],["f4","Personal Growth"],["f5","Quotes"]].map(([id,name])=>({id,name})),prefs:{interests:"",lang:"italiano",goal:3,theme:"dark"}};
-const LIB=window.LIB||{themes:[],courses:[]};
-let busy="",prop=[],aqv="",list=[],playing=null,tab="home",shown="",idx=0,openF=null,cur=null,pend=[],pre="",bk2=null;
+const LIB={themes:[],courses:[]};
+let err="",busy="",prop=[],aqv="",list=[],playing=null,tab="home",shown="",idx=0,openF=null,cur=null,pend=[],pre="",bk2=null;
 
 /* ---------- Database (IndexedDB) ---------- */
 const db=new Promise(r=>{try{const o=indexedDB.open("mystash",1);o.onupgradeneeded=()=>o.result.createObjectStore("kv");o.onsuccess=()=>r(o.result);o.onerror=()=>r(null)}catch(x){r(null)}});
@@ -104,7 +104,7 @@ const load=async()=>{const d=await db;if(!d)return null;return new Promise(r=>{c
 let tm;const save=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const d=await db;if(d)d.transaction("kv","readwrite").objectStore("kv").put(S,"s")},120)};
 
 /* ---------- Utilità ---------- */
-let tt;const toast=m=>{const t=$("#toast");t.textContent=m;t.className="on";clearTimeout(tt);tt=setTimeout(()=>t.className="",1900)};
+let tt;const toast=m=>{const t=$("#toast");t.textContent=m;t.className="on";clearTimeout(tt);tt=setTimeout(()=>t.className="",Math.max(1900,m.length*70))};
 const sheet=h=>{$("#pn").innerHTML=h;$("#sh").dataset.id="";$("#sh").classList.add("on")},close=()=>{$("#sh").classList.remove("on");$("#sh").dataset.id=""};
 const copy=t=>(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copiato"),()=>sheet(`<p class="mu">Tieni premuto sul testo, scegli Seleziona tutto e poi Copia.</p><textarea rows="10" readonly onfocus="this.select()">${e(t)}</textarea>`));
 const out=async(name,txt)=>{const f=new File([txt],name,{type:"text/plain"});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(x){if(x.name=="AbortError")return}const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
@@ -143,12 +143,13 @@ const sx=(v,l)=>`<div class="stat"><b>${v}</b><span class="mu">${l}</span></div>
 /* ---------- Viste ---------- */
 const allC=()=>LIB.courses.concat(S.gen||[]);
 const KEY=()=>localStorage.getItem("ak_"+prov())||"";
-const jarr=t=>{try{return JSON.parse(t.slice(t.indexOf("["),t.lastIndexOf("]")+1))}catch(x){throw new Error("Risposta non valida, riprova")}};
+const jarr=t=>{try{let a=t.indexOf("[{"),b=t.lastIndexOf("}]");if(a<0||b<a){a=t.indexOf("[");b=t.lastIndexOf("]")-1}return JSON.parse(t.slice(a,b+2))}catch(x){throw new Error("Risposta non valida: "+(t||"(vuota)").slice(0,70))}};
+const tryAI=async(pr,ck)=>{let er;for(let i=0;i<2;i++){try{return ck(await ai(pr))}catch(x){er=x;if(!/Risposta non valida|Limite|Nessun/.test(x.message))throw x;await new Promise(r=>setTimeout(r,1500))}}throw er};
 const PV={groq:["https://api.groq.com/openai/v1","llama-3.3-70b-versatile"],openrouter:["https://openrouter.ai/api/v1","openrouter/free"]};
 const prov=()=>localStorage.getItem("ap")||"openrouter";
 async function ai(prompt){const k=KEY();if(!k)throw new Error("Aggiungi la chiave API in Impostazioni");const p=PV[prov()]||PV.groq;let r;
 try{r=await fetch(p[0]+"/chat/completions",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+k},body:JSON.stringify({model:localStorage.getItem("am")||p[1],max_tokens:3000,temperature:0.4,messages:[{role:"user",content:prompt}]})})}catch(x){throw new Error("Connessione non riuscita"+(prov()=="github"?": GitHub potrebbe non accettare chiamate dal browser":""))}
-const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status==401?"Chiave API non valida":r.status==429?"Limite gratuito raggiunto, riprova tra poco":r.status==402?"Il servizio chiede un pagamento (402): "+((j.error&&j.error.message)||""):(j.error&&j.error.message)||"Errore "+r.status);
+const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status==401?"Chiave API non valida":r.status==429?"Limite gratuito raggiunto, riprova tra poco":r.status==402?"Il servizio chiede un pagamento (402): "+((j.error&&j.error.message)||""):((j.error&&j.error.message)||"Errore "+r.status)+(/data policy|privacy/i.test(JSON.stringify(j))?". Attiva i modelli gratuiti su openrouter.ai/settings/privacy":""));
 return j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content||""}
 async function wimg(c){if(!c.imgq||c.img)return;try{const j=await(await fetch("https://it.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=700&gsrsearch="+encodeURIComponent(c.imgq))).json(),p=Object.values((j.query||{}).pages||{}).filter(x=>x.thumbnail).sort((a,b)=>a.index-b.index)[0];if(p){c.img=p.thumbnail.source;c.imgt=p.title}}catch(x){}}
 const chooser=()=>`<div class="row">${LIB.themes.map(t=>`<button class="chip${(S.prefs.themes||[]).includes(t.id)?" sel":""}" data-a="tg" data-t="${t.id}">${e(t.name)}</button>`).join("")}</div>`;
@@ -158,15 +159,15 @@ const V={
 home(){const k=kpi(),g=S.prefs.goal,n=k.m[day()]||0,h=new Date().getHours(),mine=allC().filter(c=>S.cards.some(x=>x.course==c.id));
 return`<p class="mu" style="margin:6px 0 0">${new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"})}</p><h1>${h<12?"Buongiorno":h<18?"Buon pomeriggio":"Buonasera"}</h1>
 <div class="box"><div class="meta"><span><b>${n}</b> su ${g} schede oggi</span><span class="fl">${I("fl")}${k.st} giorni</span></div><div class="bar"><i style="width:${Math.min(100,100*n/g)}%"></i></div></div>
-<div class="box"><h2>Cosa vuoi imparare?</h2><input id="aq" placeholder="Es. interesse composto, delega, OKR" value="${e(aqv)}" enterkeyhint="go"><div class="row"><button class="btn p" data-a="aq">${I("sr")}Trova topic</button></div>${busy?`<p class="mu">${e(busy)}…</p>`:""}${prop.length?`<h3>Scegli un topic</h3>${prop.map((p,i)=>`<button class="li" data-a="pg" data-i="${i}"><span><b>${e(p.title)}</b><small class="mu">${e(p.desc)}</small></span>${I("nx")}</button>`).join("")}`:""}</div>
-<h3>I tuoi percorsi</h3>${mine.map(crs).join("")||`<p class="mu">Scrivi un argomento qui sopra, oppure parti da un topic già pronto in Discover.</p>`}`},
+<div class="box"><h2>Cosa vuoi imparare?</h2><input id="aq" placeholder="Es. interesse composto, delega, OKR" value="${e(aqv)}" enterkeyhint="go"><div class="row"><button class="btn p" data-a="aq">${I("sr")}Trova topic</button></div>${busy?`<p class="mu">${e(busy)}…</p>`:""}${err?`<p class="err">${e(err)}</p>`:""}${prop.length?`<h3>Scegli un topic</h3>${prop.map((p,i)=>`<button class="li" data-a="pg" data-i="${i}"><span><b>${e(p.title)}</b><small class="mu">${e(p.desc)}</small></span>${I("nx")}</button>`).join("")}`:""}</div>
+<h3>I tuoi percorsi</h3>${mine.map(crs).join("")||`<p class="mu">Scrivi un argomento qui sopra: i percorsi che crei compariranno qui.</p>`}`},
 olderhome(){const k=kpi(),g=S.prefs.goal,n=k.m[day()]||0,h=new Date().getHours(),th=S.prefs.themes||[];
 const head=`<p class="mu" style="margin:6px 0 0">${new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"})}</p><h1>${h<12?"Buongiorno":h<18?"Buon pomeriggio":"Buonasera"}</h1>`;
 if(!S.prefs.ok)return head+`<div class="box"><h2>Cosa vuoi imparare?</h2><p class="mu">Scegli una o più tematiche. Ti proporremo i topic da cui iniziare.</p>${chooser()}<div class="row"><button class="btn p" data-a="ok">Mostrami i topic</button></div></div>`;
 return head+`<div class="box"><div class="meta"><span><b>${n}</b> su ${g} schede oggi</span><span class="fl">${I("fl")}${k.st} giorni</span></div><div class="bar"><i style="width:${Math.min(100,100*n/g)}%"></i></div></div><h3>Topic per te</h3>${LIB.courses.filter(c=>th.includes(c.theme)).map(crs).join("")||`<p class="mu">Nessuna tematica scelta.</p>`}<div class="row"><button class="btn" data-a="go" data-t="disc">Cambia tematiche</button></div>`},
 play(){const k=playing,r=list.filter(x=>x.readDay).length;
 return`<div class="row"><button class="btn" data-a="go" data-t="home">Topic</button><button class="btn" data-a="dc">${I("tr")}Elimina percorso</button></div><h1>${e(k.title)}</h1><div class="meta"><span class="mu">${r} di ${list.length} lette</span></div><div class="bar"><i style="width:${100*r/list.length}%"></i></div><div id="feed">${list.map(c=>`<div class="cw">${card(c,1)}</div>`).join("")}</div>${r==list.length?`<div class="box"><h2>Topic completato</h2><p>Hai letto tutte le schede. Salva quelle da riprendere oppure scegli un altro topic.</p><div class="row"><button class="btn p" data-a="go" data-t="home">Altri topic</button></div></div>`:""}`},
-disc(){return`<h1>Discover</h1><p class="mu">Topic già pronti: funzionano anche offline e senza AI.</p>${LIB.themes.map(t=>`<h2>${e(t.name)}</h2>`+LIB.courses.filter(c=>c.theme==t.id).map(crs).join("")).join("")}`},
+disc(){const g={};(S.gen||[]).forEach(c=>{const t=(c.cards[0]&&c.cards[0].topic)||"Altro";(g[t]=g[t]||[]).push(c)});return`<h1>Discover</h1>${Object.keys(g).map(t=>`<h2>${e(t)}</h2>`+g[t].map(crs).join("")).join("")||`<p class="mu">Qui compariranno i tuoi percorsi, raggruppati per argomento.</p>`}`},
 oldhome(){const k=kpi(),g=S.prefs.goal,n=k.m[day()]||0,h=new Date().getHours(),cs=S.cards;
 return`<p class="mu" style="margin:6px 0 0">${new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"})}</p><h1>${h<12?"Buongiorno":h<18?"Buon pomeriggio":"Buonasera"}</h1>
 <div class="box"><div class="meta"><span><b>${n}</b> su ${g} schede oggi</span><span class="fl">${I("fl")}${k.st} giorni</span></div><div class="bar"><i style="width:${Math.min(100,100*n/g)}%"></i></div></div>
@@ -220,15 +221,15 @@ dc(){const k=playing;if(!k||!confirm("Eliminare il percorso “"+k.title+"” e 
 wipe(){if(!confirm("Cancellare TUTTI i dati dell’app (schede, percorsi, note, raccolte, progressi)? Se vuoi tenerli, esporta prima un backup. Non si può annullare."))return;S.cards=[];S.gen=[];S.folders=[["f1","Best Ideas"],["f2","Management"],["f3","To Apply"],["f4","Personal Growth"],["f5","Quotes"]].map(([id,name])=>({id,name}));list=[];playing=null;prop=[];openF=null;localStorage.removeItem("src");localStorage.removeItem("js");save();tab="home";shown="";draw();toast("Dati cancellati")},
 async aq(){if(busy)return;const q=aqv.trim();if(!q)return toast("Scrivi un argomento");
 if(!KEY()){toast("Prima aggiungi la chiave API");tab="set";shown="";draw();return}
-busy="Sto cercando i topic";prop=[];draw();
-try{const a=jarr(await ai(`Sei un editor di microlearning. L’utente vuole imparare: “${q}”. Proponi 5 topic distinti e concreti, in ordine logico di apprendimento, in ${S.prefs.lang}. Rispondi SOLO con un array JSON, senza markdown: [{"title":"max 50 caratteri","desc":"una riga, max 90 caratteri"}]`));
-prop=a.filter(x=>x&&x.title).slice(0,6).map(x=>({title:String(x.title).slice(0,60),desc:String(x.desc||"").slice(0,100)}));if(!prop.length)throw new Error("Nessun topic trovato")}catch(x){toast(x.message||"Errore")}
+err="";busy="Sto cercando i topic";prop=[];draw();
+try{const a=await tryAI(`Sei un editor di microlearning. L’utente vuole imparare: “${q}”. Proponi 5 topic distinti e concreti, in ordine logico di apprendimento, in ${S.prefs.lang}. Rispondi SOLO con un array JSON, senza markdown: [{"title":"max 50 caratteri","desc":"una riga, max 90 caratteri"}]`,jarr);
+prop=a.filter(x=>x&&x.title).slice(0,6).map(x=>({title:String(x.title).slice(0,60),desc:String(x.desc||"").slice(0,100)}));if(!prop.length)throw new Error("Nessun topic trovato")}catch(x){err=x.message||"Errore"}
 busy="";draw()},
-async pg(c,b){if(busy)return;const p=prop[+b.dataset.i],q=aqv.trim();if(!p)return;busy="Sto creando le schede";draw();
-try{const r=parse(JSON.stringify(jarr(await ai(`Crea un percorso di microlearning sul topic “${p.title}” (argomento generale: ${q}) in ${S.prefs.lang}. Da 5 a 6 schede, in ordine didattico, dal concetto base all’applicazione. Regole: un solo concetto per scheda; headline max 70 caratteri; body max 400 caratteri; takeaway pratico in una frase; contenuto concreto, niente retorica motivazionale. Non hai consultato fonti: usa solo conoscenza generale, non inventare citazioni, studi, nomi o numeri precisi di cui non sei sicuro; se un dato è incerto, evitalo. Per ogni scheda indica in image_query il titolo di una voce di Wikipedia in italiano che la illustra bene con una foto o un diagramma (per esempio “Nana bianca”), oppure una stringa vuota. Rispondi SOLO con un array JSON, senza markdown: [{"headline":"","body":"","takeaway":"","tags":[],"image_query":""}]`))));
+async pg(c,b){if(busy)return;const p=prop[+b.dataset.i],q=aqv.trim();if(!p)return;err="";busy="Sto creando le schede";draw();
+try{const r=await tryAI(`Crea un percorso di microlearning sul topic “${p.title}” (argomento generale: ${q}) in ${S.prefs.lang}. Da 5 a 6 schede, in ordine didattico, dal concetto base all’applicazione. Regole: un solo concetto per scheda; headline max 70 caratteri; body max 400 caratteri; takeaway pratico in una frase; contenuto concreto, niente retorica motivazionale. Non hai consultato fonti: usa solo conoscenza generale, non inventare citazioni, studi, nomi o numeri precisi di cui non sei sicuro; se un dato è incerto, evitalo. Per ogni scheda indica in image_query il titolo di una voce di Wikipedia in italiano che la illustra bene con una foto o un diagramma (per esempio “Nana bianca”), oppure una stringa vuota. Rispondi SOLO con un array JSON, senza markdown: [{"headline":"","body":"","takeaway":"","tags":[],"image_query":""}]`,t=>{const z=parse(JSON.stringify(jarr(t)));if(z.err)throw new Error("Risposta non valida: "+z.err);return z});
 if(r.err)throw new Error(r.err);const id="g"+uid();
 (S.gen=S.gen||[]).push({id,theme:"mio",title:p.title,desc:p.desc,cards:r.cards.map((x,i)=>({...x,id:id+"-"+(i+1),course:id,topic:q.slice(0,30)||"Generale",source_title:"Generato con AI, senza fonti verificate",source_url:"",reading_time_sec:40,readDay:null,folders:[],note:""}))});
-prop=[];busy="";A.co(null,{dataset:{c:id}});return}catch(x){toast(x.message||"Errore")}
+prop=[];busy="";A.co(null,{dataset:{c:id}});return}catch(x){err=x.message||"Errore"}
 busy="";draw()},
 tg(c,b){const t=b.dataset.t,p=S.prefs,l=p.themes||[];p.themes=l.includes(t)?l.filter(x=>x!=t):[...l,t];if(tab=="disc")p.ok=true;save();draw()},
 ok(){if(!(S.prefs.themes||[]).length)return toast("Scegli almeno una tematica");S.prefs.ok=true;save();draw()},
