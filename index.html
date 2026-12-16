@@ -116,7 +116,7 @@ const md=(t,l)=>`# ${t}\n\n`+l.map(c=>`## ${c.headline}\n\n${c.body}\n\n**Takeaw
 const nz=x=>{const t=s=>String(s==null?"":s).trim();const b=t(x.body).slice(0,450),k=t(x.takeaway).slice(0,220);return{id:t(x.id)||uid(),headline:t(x.headline).slice(0,70),body:b,takeaway:k,topic:t(x.topic).slice(0,30)||"Generale",tags:[].concat(x.tags||[]).map(t).filter(Boolean).slice(0,8),course:t(x.course).slice(0,40),img:/^https:\/\/upload\.wikimedia\.org\//.test(t(x.img))?t(x.img):"",imgt:t(x.imgt).slice(0,100),imgq:t(x.image_query||x.imgq).slice(0,60),source_title:t(x.source_title).slice(0,120),source_author:t(x.source_author).slice(0,80),source_url:/^https?:\/\//i.test(t(x.source_url))?t(x.source_url):"",reading_time_sec:+x.reading_time_sec>0?Math.round(+x.reading_time_sec):Math.max(15,Math.round((b.length+k.length)/17)),created_at:t(x.created_at)||new Date().toISOString(),readDay:/^\d{4}-\d\d-\d\d$/.test(x.readDay)?x.readDay:null,folders:Array.isArray(x.folders)?x.folders.map(String):[],note:t(x.note).slice(0,2000)}};
 const parse=s=>{let a;try{a=JSON.parse(s.trim().replace(/^```(?:json)?\s*|\s*```$/g,""))}catch(x){return{err:"JSON non valido. Copia di nuovo tutta la risposta dell’AI."}}
 if(a&&Array.isArray(a.cards))a=a.cards;if(!Array.isArray(a))return{err:"Mi aspetto un elenco di schede tra parentesi quadre."};
-const c=a.filter(x=>x&&x.headline&&x.body&&x.takeaway).map(x=>nz({...x,id:"",folders:[],readDay:null,note:"",created_at:""}));
+const c=a.filter(x=>x&&typeof x=="object").map(x=>({...x,headline:x.headline||x.title||x.titolo,body:x.body||x.text||x.testo||x.content,takeaway:x.takeaway||x.sintesi||x.conclusione})).filter(x=>x.headline&&x.body&&x.takeaway).map(x=>nz({...x,id:"",folders:[],readDay:null,note:"",created_at:""}));
 return c.length?{cards:c}:{err:"Nessuna scheda valida: servono headline, body e takeaway."}};
 const mk=t=>`Agisci come editor di microlearning. Trasforma il CONTENUTO in 4-8 Idea Cards in ${S.prefs.lang}.
 Interessi dell’utente: ${S.prefs.interests||"non specificati"}.
@@ -143,7 +143,7 @@ const sx=(v,l)=>`<div class="stat"><b>${v}</b><span class="mu">${l}</span></div>
 /* ---------- Viste ---------- */
 const allC=()=>LIB.courses.concat(S.gen||[]);
 const KEY=()=>localStorage.getItem("ak_"+prov())||"";
-const jarr=t=>{try{let a=t.indexOf("[{"),b=t.lastIndexOf("}]");if(a<0||b<a){a=t.indexOf("[");b=t.lastIndexOf("]")-1}return JSON.parse(t.slice(a,b+2))}catch(x){throw new Error("Risposta non valida: "+(t||"(vuota)").slice(0,70))}};
+const jarr=t=>{const a=(t||"").indexOf("[");if(a>=0){const x=t.slice(a);for(const y of [x.slice(0,x.lastIndexOf("]")+1),x.slice(0,x.lastIndexOf("}")+1)+"]"])for(const z of [y,y.replace(/[\u0000-\u001f]+/g," ").replace(/,\s*([}\]])/g,"$1")]){try{const r=JSON.parse(z);if(Array.isArray(r))return r}catch(e){}}}throw new Error("Risposta non valida: "+(t||"(vuota)").slice(0,70))};
 const tryAI=async(pr,ck)=>{let er;for(let i=0;i<2;i++){try{return ck(await ai(pr))}catch(x){er=x;if(!/Risposta non valida|Limite|Nessun/.test(x.message))throw x;await new Promise(r=>setTimeout(r,1500))}}throw er};
 const PV={groq:["https://api.groq.com/openai/v1","llama-3.3-70b-versatile"],openrouter:["https://openrouter.ai/api/v1","openrouter/free"]};
 const prov=()=>localStorage.getItem("ap")||"openrouter";
